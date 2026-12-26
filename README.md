@@ -52,7 +52,9 @@ The server runs on Render and the database on Neon. Render's disk is wiped on re
 | Bonus: pincode check, Hindi and Tamil script | Done |
 | Bonus: voice call | Not built |
 
-**Known issue on 26 Dec 2026:** the TMS sandbox answered 500 to every write we tried that afternoon, with and without our app. Reads worked. The same writes had worked the evening before. While this lasts, the agent tells the customer that saving takes longer and keeps retrying with the same key.
+**Checked on the live site, 26 Dec 2026, about 5 PM IST:** five chats, one each for a new slot, a corrected address, online payment, a return and STOP. Each result appeared once in the TMS sandbox.
+
+Earlier that afternoon the sandbox answered 500 to every write we tried, with and without our app. When that happens, the agent tells the customer that saving takes longer and keeps the change. In live chats it retries later with the same key, so nothing is booked twice.
 
 ## Test logins
 Ops console at `/ops`: username `ops`, password `rescue-demo-2026`. This is a public test login, because the console only holds sandbox data.

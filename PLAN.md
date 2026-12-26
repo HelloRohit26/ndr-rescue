@@ -20,7 +20,7 @@ Har step tabhi done hai jab uska "Check" pass ho.
   Check: 5 failure reasons, 4 languages, Sunday aur galat pincode chalte hain.
   Dhyan: order hamesha `is_stop` -> `mask` -> AI. Bot sirf `texts.py` ke fixed jawab bhejta hai. Address poochhne ke baad
   `expecting_address=True` do. Address code nikaale, AI nahi.
-- [x] **7. Test APIs.** (nakli TMS writes ke saath tested; sandbox ke writes 26 Dec ko 500 de rahe the, dobara check karna) `/api/eval/...` ke dono endpoints ko agent se jodo.
+- [x] **7. Test APIs.** (live site aur asli sandbox par tested, 26 Dec shaam) `/api/eval/...` ke dono endpoints ko agent se jodo.
   Check: reply TMS write poora hone ke baad hi aata hai.
   Eval me STOP sirf usi AWB par lagta hai, kyunki sandbox ke test NDR ek hi phone dobara use karte hain.
 - [x] **8. Chat page aur reminder.** (browser me tested, TMS writes nakli the) `app/static/chat.html`, ek hi reminder, phir staff.
