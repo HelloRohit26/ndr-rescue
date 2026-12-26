@@ -1,14 +1,17 @@
-# Architecture (planned)
+# Architecture
 
 ```
-TMS sandbox --poll--> orchestrator --> web chat <--> customer
-     ^                    |
-     |                    v
-     +--write-back--- agent + safety ---> LLM (masked text only)
-                          |
-                          v
-                      database ---> ops console
+TMS sandbox --poll--> background jobs ----> agent <----> web chat <--> customer
+     ^                (new NDRs,            |   |
+     |                 reminder, retry)     |   +--masked text--> Gemini
+     |                                      |   <--filled form---
+     +-------- write-back, saved key -------+
+                                            |
+                                            v
+                 ops console <--------> database (Neon Postgres)
 ```
+
+One FastAPI server on Render runs all of this. The eval endpoints use the same agent.
 
 ## Data model
 Built in `app/db.py`. SQLite locally, Postgres on the server through `DATABASE_URL`.
@@ -53,7 +56,7 @@ Built in `app/eval_api.py` with the same agent as real chats. Each test's TMS ke
 
 ## Trade-offs
 - Gemini's free tier may use prompts to improve Google products, and people may read them. We send only masked text, but a real rollout should use the paid tier.
-- Model: Gemini 4 Hydrogen. Gemini 3.5 Flash-Lite gave the same results on our samples, about ten times cheaper and a little faster, so it is the fallback choice if cost or speed matters. Change it with `GEMINI_MODEL`.
+- Model: Gemini 4 Hydrogen. Gemini 3.5 Flash-Lite gave the same results on our samples, about ten times cheaper and a little faster, so it is the one to switch to if cost or speed matters. Change it with `GEMINI_MODEL`.
 - The AI understands, code decides. Replies are less varied, but the AI alone cannot book or promise anything.
 - A change after a booking goes to a person. The TMS accepts a second booking, which could send the courier twice.
 - After an address or payment change the bot also asks for a slot, because the TMS does not book one by itself.

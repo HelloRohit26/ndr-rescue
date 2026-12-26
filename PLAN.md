@@ -4,9 +4,9 @@ Final deadline: 27 Dec, 11:59 PM IST. Rules page 26 Dec bolta hai, isliye target
 Har step tabhi done hai jab uska "Check" pass ho.
 
 ## Fri 25 Dec: foundation
-- [ ] **1. Repo aur deploy.** Repo ban gaya. `render.yaml` ready hai, ab Neon aur Render par live karna hai.
+- [x] **1. Repo aur deploy.** Live: https://ndr-rescue-06bk.onrender.com
   Check: live link par `/health` khulta hai. Server par `EVAL_ENABLED=true` aur ek hi worker rakhna.
-- [ ] **2. Discovery note (M1).** `docs/discovery.md` bharo, max 2 pages.
+- [x] **2. Discovery note (M1).** `docs/discovery.md` bharo, max 2 pages.
   Check: users, process, metrics, scope, risks sab hain.
 - [x] **3. TMS client (M2).** (fake TMS aur asli sandbox dono par tested) `app/tms.py`: retry, rate limit, pagination, idempotency key.
   Check: response kho jaane par retry same key bhejta hai, booking ek hi hoti hai.
@@ -27,7 +27,7 @@ Har step tabhi done hai jab uska "Check" pass ho.
   Background me NDR polling, reminder aur ruke hue TMS writes bhi chalte hain (`app/jobs.py`).
 - [x] **9. Ops console (M5).** (browser me tested, TMS writes nakli the) `app/static/console.html`: login, filters, chat view, takeover, metrics.
   Check: takeover ke baad bot chup rehta hai. Staff discount/refund likhe to `mentions_money_offer` se warning do.
-- [ ] **10. Eval (G1).** 300 sample chats chalao, galtiyan theek karo, cost per rescue nikalo.
+- [x] **10. Eval (G1).** (Gemini 300/300, `eval/RESULTS.md`) 300 sample chats chalao, galtiyan theek karo, cost per rescue nikalo.
 - [ ] **11. Docs aur submit.** README, ARCHITECTURE, incognito test, phir submit.
 
 ## Sun 27 Dec: buffer

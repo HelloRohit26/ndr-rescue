@@ -2,7 +2,17 @@
 
 An AI agent that contacts customers after a failed delivery, fixes the problem over chat, and writes the outcome back to the TMS.
 
-**Status: in progress. See the feature table below.**
+**Live: https://ndr-rescue-06bk.onrender.com**
+
+| Try | Where |
+|---|---|
+| Chat as a customer | [Home page](https://ndr-rescue-06bk.onrender.com): pick a problem and a language |
+| Ops console | [/ops](https://ndr-rescue-06bk.onrender.com/ops): username `ops`, password `rescue-demo-2026` |
+| Automated tests | `POST /api/eval/conversations` and `POST /api/eval/conversations/{id}/messages` |
+
+The agent speaks English, Hindi, Hinglish and Tamil. On the 300 sample conversations it reached the right outcome in 300, at about ₹0.55 of AI per rescued shipment. See [eval/RESULTS.md](eval/RESULTS.md) for what that does and does not prove.
+
+More: [discovery note](docs/discovery.md) and [architecture](ARCHITECTURE.md).
 
 ## Setup
 ```
@@ -14,7 +24,9 @@ uvicorn app.main:app --reload --env-file .env
 ```
 Open http://127.0.0.1:8000 and start a demo chat. Run it with one worker, because the rate limit and background jobs live inside the server process.
 
-Run the tests with `python -m pytest`.
+Settings are explained in `.env.example`. `TMS_API_KEY` comes from `POST /v1/sandbox/tenants` on the TMS sandbox, and `GEMINI_API_KEY` from Google AI Studio. Without a Gemini key the agent uses simple word rules.
+
+Run the tests with `python -m pytest`, and the accuracy test with `python -m eval.run_eval path/to/sample_conversations.jsonl --gemini`. The sample file is in the pilot pack.
 
 ## Deploy
 The server runs on Render and the database on Neon. Render's disk is wiped on restart, so SQLite is only for local use.
@@ -29,15 +41,18 @@ The server runs on Render and the database on Neon. Render's disk is wiped on re
 ## Feature status
 | Feature | Status |
 |---|---|
-| M1 Discovery note | Draft, under review |
-| M2 TMS integration | Client built, tested against a fake TMS and the live sandbox |
-| M3 Conversation agent | Built, tested with Gemini, the backup word rules and the live sandbox. One reminder, then the team takes over |
-| Customer chat page | Built, with quick reply buttons and dark mode. Open `/` to start a demo chat with a sandbox shipment |
-| NDR polling | Built. `PILOT_LIMIT` caps how many chats it starts |
-| M4 Write-back and timeline | Agent saves outcomes to the TMS with a full timeline; tested on SQLite |
-| M5 Ops console | Built at `/ops`: live list, filters, conversation view, takeover, booking by the team, ready replies, metrics, graphs, CSV export, shipment timeline |
-| M6 Safety | STOP, masking and promise rules, used by the agent |
-| Eval endpoints | Built, tested through a real server with lost TMS answers. Set `EVAL_ENABLED=true` to turn them on |
+| M1 Discovery note | Done: [docs/discovery.md](docs/discovery.md) |
+| M2 TMS integration | Done: retries, rate limit, pagination, one saved key per change |
+| M3 Conversation agent | Done: five failure reasons, four languages, one reminder, then the team |
+| M4 Write-back and timeline | Done: new slot, address, prepaid, return, opt-out |
+| M5 Ops console | Done: live list, filters, takeover, booking by the team, metrics, graphs, CSV |
+| M6 Safety | Done: masking before AI and in logs, no money promises, STOP |
+| G1 Eval harness and cost | Done: [eval/RESULTS.md](eval/RESULTS.md) |
+| G2 Settings per brand | Not built |
+| Bonus: pincode check, Hindi and Tamil script | Done |
+| Bonus: voice call | Not built |
+
+**Known issue on 26 Dec 2026:** the TMS sandbox answered 500 to every write we tried that afternoon, with and without our app. Reads worked. The same writes had worked the evening before. While this lasts, the agent tells the customer that saving takes longer and keeps retrying with the same key.
 
 ## Test logins
 Ops console at `/ops`: username `ops`, password `rescue-demo-2026`. This is a public test login, because the console only holds sandbox data.
@@ -45,4 +60,6 @@ Ops console at `/ops`: username `ops`, password `rescue-demo-2026`. This is a pu
 ## AI usage log
 | Date | Tool | Used for | Checked by me |
 |---|---|---|---|
-| 25 Dec 2026 | Claude Code | Reading the brief, plan, folder skeleton, discovery note draft, TMS client, database, safety rules, agent, eval endpoints, chat page, background jobs and ops console with their tests, checking Gemini on the sample chats | To fill in |
+| 25 Dec 2026 | Claude Code | Reading the brief, plan, discovery note draft, TMS client, database, safety rules and agent, with their tests | To fill in |
+| 26 Dec 2026 | Claude Code | Eval endpoints, chat page, background jobs, ops console, accuracy test, deployment settings and docs | To fill in |
+| In the product | Google Gemini 4 Hydrogen | Understanding customer messages. It never writes to customers or to the TMS | To fill in |
