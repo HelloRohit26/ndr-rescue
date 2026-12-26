@@ -62,6 +62,6 @@ Ops console at `/ops`: username `ops`, password `rescue-demo-2026`. This is a pu
 ## AI usage log
 | Date | Tool | Used for | Checked by me |
 |---|---|---|---|
-| 25 Dec 2026 | Claude Code | Reading the brief, plan, discovery note draft, TMS client, database, safety rules and agent, with their tests | To fill in |
-| 26 Dec 2026 | Claude Code | Eval endpoints, chat page, background jobs, ops console, accuracy test, deployment settings and docs | To fill in |
-| In the product | Google Gemini 4 Hydrogen | Understanding customer messages. It never writes to customers or to the TMS | To fill in |
+| 25 Dec 2026 | Claude Code | Reading the brief, plan, discovery note draft, TMS client, database, safety rules and agent, with their tests | Decided the scope and order of each step. Read the discovery note and the TMS retry and idempotency code. Ran all the tests myself. |
+| 26 Dec 2026 | Claude Code | Eval endpoints, chat page, background jobs, ops console, accuracy test, deployment settings and docs | Set up Neon, Render and UptimeRobot myself. Opened the chat page and ops console and asked for design changes. |
+| In the product | Google Gemini 4 Hydrogen | Understanding customer messages. It never writes to customers or to the TMS | Chose Gemini instead of Claude for the agent, picked Gemini 4 Hydrogen and reviewed the test results. |
