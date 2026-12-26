@@ -23,9 +23,9 @@ Har step tabhi done hai jab uska "Check" pass ho.
 - [x] **7. Test APIs.** (nakli TMS writes ke saath tested; sandbox ke writes 26 Dec ko 500 de rahe the, dobara check karna) `/api/eval/...` ke dono endpoints ko agent se jodo.
   Check: reply TMS write poora hone ke baad hi aata hai.
   Eval me STOP sirf usi AWB par lagta hai, kyunki sandbox ke test NDR ek hi phone dobara use karte hain.
-- [ ] **8. Chat page aur reminder.** `app/static/chat.html`, ek hi reminder, phir staff.
-  Background me NDR polling aur `Agent.retry_pending()` bhi chalana hai.
-- [ ] **9. Ops console (M5).** `app/static/console.html`: login, filters, chat view, takeover, metrics.
+- [x] **8. Chat page aur reminder.** (browser me tested, TMS writes nakli the) `app/static/chat.html`, ek hi reminder, phir staff.
+  Background me NDR polling, reminder aur ruke hue TMS writes bhi chalte hain (`app/jobs.py`).
+- [x] **9. Ops console (M5).** (browser me tested, TMS writes nakli the) `app/static/console.html`: login, filters, chat view, takeover, metrics.
   Check: takeover ke baad bot chup rehta hai. Staff discount/refund likhe to `mentions_money_offer` se warning do.
 - [ ] **10. Eval (G1).** 300 sample chats chalao, galtiyan theek karo, cost per rescue nikalo.
 - [ ] **11. Docs aur submit.** README, ARCHITECTURE, incognito test, phir submit.

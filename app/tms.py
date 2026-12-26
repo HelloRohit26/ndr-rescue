@@ -144,14 +144,14 @@ class TMSClient:
 
     # ---- reads ----
 
-    def iter_ndrs(self, status="open"):
+    def iter_ndrs(self, status="open", first_page=1, reserve=POLL_RESERVE):
         """Yield every NDR, page by page. Used for polling."""
-        page, seen = 1, set()
+        page, seen = first_page, set()
         while page is not None:
             data = self._request(
                 "GET", "/v1/ndr",
                 params={"status": status, "page": page, "per_page": 50},
-                reserve=POLL_RESERVE,
+                reserve=reserve,
             )
             for ndr in data["data"]:
                 # Rows can move between pages while we read, so skip repeats.

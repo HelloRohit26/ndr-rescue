@@ -33,6 +33,20 @@ STOP check, mask personal data, AI, fixed reply.
 - `app/agent.py`: decides the next step. Nothing is saved until the customer confirms.
 - `app/texts.py`: fixed replies in four languages.
 
+## Chat page and background jobs
+- `app/chat_api.py`: serves the chat page. The link holds a random id that can't be guessed. The page asks for new messages every two seconds, which is simpler than a live connection and survives restarts.
+- `app/jobs.py`: polls the TMS for new NDRs every five minutes. Every 30 seconds it sends due reminders and retries unfinished writes with the same key.
+- A silent customer gets one reminder, then the team takes over. Both waits are settings, 120 minutes by default.
+
+## Ops console
+- `app/ops_api.py` and `app/static/console.html`. The look follows my earlier EvolveAI project; the page is written new for this repo in plain HTML and JavaScript. The desk signs in with one shared password, kept in a signed cookie for 12 hours. A real rollout needs one account per person.
+- Takeover silences the bot until the team hands the chat back or marks it done. The team is warned before sending anything about discounts or refunds, and cannot message a customer who said STOP.
+- The team can book a delivery during a takeover. It uses the same saved key and retry as the bot, and a second booking for the same shipment is refused. Address and payment changes still go through the bot.
+- Return freight avoided is rescued parcels times ₹150 to ₹200, the range in the client brief. It is an estimate until the parcels are delivered.
+- The CSV export leaves out names, phone numbers and addresses.
+- Resolved: the customer's choice is saved in the TMS, returns included. Rescued: a new slot, address or online payment is saved. Rescue rate: rescued out of contacted. Time to resolve is the median from the first message.
+- AI cost per rescue counts Gemini tokens at the prices in the settings, for all chats, not only the rescued ones. Hosting and staff time are not included.
+
 ## Eval endpoints
 Built in `app/eval_api.py` with the same agent as real chats. Each test's TMS key stays in memory, so a test chat must be started again if the server restarts. Here STOP applies to one AWB, because sandbox shipments share phone numbers.
 

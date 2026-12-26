@@ -9,6 +9,7 @@ def test_health():
 
 def test_database_is_opened_at_startup(monkeypatch):
     opened = []
-    monkeypatch.setattr("app.eval_api.get_db", lambda: opened.append(True))
+    monkeypatch.setattr("app.main.get_db", lambda: opened.append(True))
+    monkeypatch.setattr("app.chat_api.get_agent", lambda: None)
     with TestClient(app):
         assert opened == [True]

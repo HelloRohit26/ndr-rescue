@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.agent import Agent
-from app.db import Database
+from app.db import get_db
 from app.tms import TMSClient, TMSRejected, TMSUnavailable
 
 
@@ -31,11 +31,6 @@ class StartConversation(BaseModel):
 
 class CustomerMessage(BaseModel):
     text: str = Field(max_length=4000)
-
-
-@lru_cache
-def get_db():
-    return Database()
 
 
 @lru_cache(maxsize=100)

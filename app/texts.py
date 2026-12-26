@@ -8,6 +8,18 @@ SLOTS = {
     "ta": {"morning": "காலை", "afternoon": "மதியம்", "evening": "மாலை"},
 }
 
+# Buttons the customer can tap instead of typing.
+QUICK = {
+    "en": {"yes": "Yes", "no": "No", "pay": "Pay online", "later": "Come another day",
+           "want": "I want it", "return": "Send it back"},
+    "hinglish": {"yes": "Haan", "no": "Nahi", "pay": "Online pay karna hai", "later": "Kisi aur din deliver karein",
+                 "want": "Mujhe chahiye", "return": "Wapas bhej do"},
+    "hi": {"yes": "हाँ", "no": "नहीं", "pay": "ऑनलाइन भुगतान करना है", "later": "किसी और दिन भेजें",
+           "want": "मुझे चाहिए", "return": "वापस भेज दो"},
+    "ta": {"yes": "ஆம்", "no": "இல்லை", "pay": "ஆன்லைனில் செலுத்துகிறேன்", "later": "வேறு நாளில் அனுப்புங்கள்",
+           "want": "எனக்கு வேண்டும்", "return": "திருப்பி அனுப்புங்கள்"},
+}
+
 TEXTS = {
     "en": {
         "hello": "Hello! This is the automated delivery assistant for {brand}. We could not deliver your parcel ({items}).",
@@ -38,6 +50,7 @@ TEXTS = {
         "saving": "Thank you, we have noted this. Saving it is taking a little longer. We will confirm here.",
         "handover": "Our team will look at this and contact you here.",
         "abuse": "Sorry for the trouble. If you need help with this delivery, just message here and our team will help.",
+        "reminder": "Just a reminder: we still need your answer about your parcel.",
         "about": "This parcel is from {brand}: {items}. The amount is ₹{amount}.",
         "not_understood": "I can only help with this delivery.",
         "already_done": "Thank you. Your request is already saved.",
@@ -71,6 +84,7 @@ TEXTS = {
         "saving": "Dhanyavaad, humne note kar liya hai. Save hone mein thoda samay lag raha hai. Yahin confirm karenge.",
         "handover": "Hamari team ise dekhegi aur yahin aapse baat karegi.",
         "abuse": "Takleef ke liye maafi. Is delivery mein madad chahiye ho to yahin message karein, hamari team madad karegi.",
+        "reminder": "Bas yaad dila rahe hain: aapke parcel ke liye hamein aapka jawab chahiye.",
         "about": "Yeh parcel {brand} se hai: {items}. Amount ₹{amount} hai.",
         "not_understood": "Main sirf is delivery mein madad kar sakta hoon.",
         "already_done": "Dhanyavaad. Aapki request save ho chuki hai.",
@@ -104,6 +118,7 @@ TEXTS = {
         "saving": "धन्यवाद, हमने नोट कर लिया है। सेव होने में थोड़ा समय लग रहा है। यहीं पुष्टि करेंगे।",
         "handover": "हमारी टीम इसे देखेगी और यहीं आपसे बात करेगी।",
         "abuse": "तकलीफ़ के लिए माफ़ी। इस डिलीवरी में मदद चाहिए तो यहीं मैसेज करें, हमारी टीम मदद करेगी।",
+        "reminder": "बस याद दिला रहे हैं: आपके पार्सल के लिए हमें आपका जवाब चाहिए।",
         "about": "यह पार्सल {brand} से है: {items}। राशि ₹{amount} है।",
         "not_understood": "मैं सिर्फ़ इस डिलीवरी में मदद कर सकता हूँ।",
         "already_done": "धन्यवाद। आपका अनुरोध सेव हो चुका है।",
@@ -137,6 +152,7 @@ TEXTS = {
         "saving": "நன்றி, குறித்துக்கொண்டோம். சேமிக்கச் சற்று நேரம் ஆகிறது. இங்கேயே உறுதிப்படுத்துவோம்.",
         "handover": "எங்கள் குழு இதைப் பார்த்து இங்கேயே உங்களைத் தொடர்பு கொள்ளும்.",
         "abuse": "சிரமத்திற்கு மன்னிக்கவும். இந்த டெலிவரிக்கு உதவி தேவைப்பட்டால் இங்கே செய்தி அனுப்புங்கள், எங்கள் குழு உதவும்.",
+        "reminder": "ஒரு நினைவூட்டல்: உங்கள் பார்சல் குறித்து உங்கள் பதில் தேவை.",
         "about": "இந்தப் பார்சல் {brand} நிறுவனத்திலிருந்து: {items}. தொகை ₹{amount}.",
         "not_understood": "இந்த டெலிவரிக்கு மட்டுமே என்னால் உதவ முடியும்.",
         "already_done": "நன்றி. உங்கள் கோரிக்கை ஏற்கனவே சேமிக்கப்பட்டது.",

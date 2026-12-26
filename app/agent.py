@@ -10,9 +10,9 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from app.address import read_address
-from app.db import OptedOut
+from app.db import OptedOut, now as utc_now
 from app.safety import SAFE_REPLY, is_stop, mask
-from app.texts import SLOTS, say
+from app.texts import QUICK, SLOTS, say
 from app.tms import TMSRejected, TMSUnavailable
 from app.understand import is_denial, parse_date, script_language, understand
 
@@ -49,7 +49,7 @@ class Agent:
         if created:
             languages = [conversation["language"]] if conversation["language"] else ["en", "hinglish"]
             items = ", ".join(item["name"] for item in ndr["items"])
-            text = "\n\n".join(" ".join([
+            text = "\n\n".join("\n\n".join([
                 say(language, "hello", brand=ndr["brand"], items=items),
                 say(language, ndr["reason_code"]),
                 say(language, "stop_hint"),
@@ -57,6 +57,8 @@ class Agent:
             if ndr["reason_code"] == "ADDRESS_ISSUE":
                 self.db.update_conversation(id, state="need_address")
             self._send(id, text, [])
+            if self.db.is_opted_out(conversation["customer_key"]):
+                self.db.update_conversation(id, state="opted_out")  # they said STOP earlier
         return id, [m["text"] for m in self.db.get_messages(id) if m["sender"] == "bot"]
 
     def handle(self, id, text):
@@ -66,12 +68,106 @@ class Agent:
             self._handle(id, text, replies)
             return replies
 
+    def quick_replies(self, id):
+        """Answers the customer can tap, for the question that is open now."""
+        chat = self.db.get_conversation(id)
+        if chat["owner"] == "human" or chat["state"] in ("resolved", "closed", "saving", "opted_out"):
+            return []
+        language = chat["language"] or "en"
+        words, slots = QUICK[language], list(SLOTS[language].values())
+        if chat["state"] == "confirming":
+            return [words["yes"], words["no"]]
+        question = (chat["details"].get("question") or [chat["ndr"]["reason_code"]])[0]
+        if question == "COD_NOT_READY":
+            return [words["pay"], words["later"]]
+        if question == "CUSTOMER_REFUSED":
+            return [words["want"], words["return"]]
+        if question == "ask_time":
+            return slots
+        if question == "ask_day":
+            return self._open_dates().split(", ")
+        if question in ("ask_slot", "bad_slot", "CUSTOMER_NOT_REACHABLE", "FUTURE_DELIVERY_REQUESTED"):
+            today = _day(self.now().date().isoformat())
+            day = next(day for day in self._open_dates().split(", ") if day != today)
+            return [f"{day}, {slot}" for slot in slots]
+        return []
+
+    def follow_up(self, remind_after, hand_over_after):
+        """One reminder if the customer is silent, then the team takes over.
+        There is never a second reminder in the same chat."""
+        for chat in self.db.silent_since(utc_now(min(remind_after, hand_over_after))):
+            id = chat["id"]
+            with _locks[id]:
+                # Look again, because the customer may have just answered.
+                reminded = chat["reminded_at"]
+                cutoff = utc_now(hand_over_after if reminded else remind_after)
+                chat = next((c for c in self.db.silent_since(cutoff) if c["id"] == id), None)
+                if not chat:
+                    continue
+                if self.db.is_opted_out(chat["customer_key"]):  # said STOP in another chat
+                    self.db.update_conversation(id, state="opted_out")
+                elif reminded:
+                    self.db.update_conversation(id, "HANDED_TO_TEAM", "no reply", owner="human")
+                else:
+                    self.db.update_conversation(id, "REMINDER_SENT", reminded_at=utc_now())
+                    text = f"{say(self._language(id), 'reminder')} {self._repeat_question(chat)}"
+                    self._send(id, text, [])
+
     def retry_pending(self):
         """Finish TMS writes that had no answer earlier, with the same keys."""
         for write in self.db.pending_writes(self.is_test):
             with _locks[write["conversation_id"]]:
                 if any(w["key"] == write["key"] for w in self.db.pending_writes(self.is_test)):
-                    self._save(write["conversation_id"], write, [], retry=True)
+                    if self._save(write["conversation_id"], write, [], retry=True) is False:
+                        return  # the TMS is down, so leave its request limit to customers
+
+    # ---- called by the team from the ops console ----
+
+    def take_over(self, id):
+        """The bot stays quiet from now on. Waits if it is just answering."""
+        with _locks[id]:
+            if self.db.get_conversation(id)["owner"] != "human":
+                self.db.update_conversation(id, "TEAM_TOOK_OVER", owner="human")
+
+    def hand_back(self, id):
+        """The bot continues and asks its open question again."""
+        with _locks[id]:
+            chat = self.db.get_conversation(id)
+            self._remember(id, misses=0, bad_pincodes=0)
+            self.db.update_conversation(id, "HANDED_BACK_TO_BOT", owner="bot")
+            if chat["state"] == "closed":
+                self.db.update_conversation(id, state="open")
+            if chat["state"] not in ("resolved", "saving", "opted_out"):
+                self._send(id, self._repeat_question(chat), [])
+
+    def open_dates(self):
+        """Days on which a delivery can still be booked, as YYYY-MM-DD."""
+        days = [(self.now().date() + timedelta(days=n)).isoformat() for n in range(4)]
+        return [day for day in days if self._can_deliver(day, None)]
+
+    def book(self, id, date, slot):
+        """The team books a delivery it agreed with the customer. It is saved the
+        same way as the bot's bookings, so a retry can't book twice.
+        Returns booked, saving (the TMS did not answer) or rejected."""
+        with _locks[id]:
+            if not self._can_deliver(date, slot):
+                raise ValueError("This time can't be booked any more.")
+            chat = self.db.get_conversation(id)
+            if any(e["type"] == "REATTEMPT_SCHEDULED" for e in self.db.timeline(chat["awb"])):
+                raise ValueError("A delivery is already booked, and a second one could send the courier twice.")
+            write = self.db.begin_write(id, "reattempt", {"date": date, "slot": slot, "note": "Booked by the team"})
+            self._save(id, write, [])
+            if any(w["key"] == write["key"] for w in self.db.pending_writes(chat["is_test"])):
+                return "saving"
+            types = [e["type"] for e in self.db.timeline(chat["awb"])]
+            return "booked" if "REATTEMPT_SCHEDULED" in types else "rejected"
+
+    def mark_done(self, id):
+        """The team has finished. If the customer writes again, the bot answers."""
+        with _locks[id]:
+            chat = self.db.get_conversation(id)
+            state = "resolved" if chat["outcome"] else "closed"
+            self.db.update_conversation(id, "CLOSED_BY_TEAM", owner="bot", state=state)
 
     # ---- one message ----
 
@@ -91,6 +187,8 @@ class Agent:
         details = chat["details"]
         masked, vault = mask(text, chat["ndr"], expecting_address=chat["state"] == "need_address")
         u = self.understand(masked, self.now().date(), self._question(chat), self._facts(chat["ndr"]))
+        if u._cost:
+            self.db.add_ai_cost(id, u._cost)
         self._set_language(chat, u, text, masked)
         intent = u.intent
         gave_address = any(label.startswith("[ADDRESS") for label in vault)
@@ -214,7 +312,7 @@ class Agent:
         except TMSUnavailable:
             if not retry and action != "opt-out":
                 self._ask(id, replies, "saving", "saving")
-            return
+            return False
         except TMSRejected as error:
             self.db.finish_write(key, "TMS_REJECTED", f"{action} {error.status_code}", rejected=True)
             if action != "opt-out":
@@ -257,6 +355,8 @@ class Agent:
         self._send(id, f"{say(self._language(id), 'not_understood')} {self._repeat_question(chat)}", replies)
 
     def _hand_over(self, id, replies, why):
+        if self.db.get_conversation(id)["owner"] == "human":
+            return  # the team already has it, so don't tell the customer again
         self.db.update_conversation(id, "HANDED_TO_TEAM", why, owner="human")
         self._say(id, replies, "handover")
 
@@ -344,8 +444,7 @@ class Agent:
         return day != now.date() or now.hour < SLOT_START[slot or "evening"]
 
     def _open_dates(self):
-        days = [(self.now().date() + timedelta(days=n)).isoformat() for n in range(4)]
-        return ", ".join(_day(day) for day in days if self._can_deliver(day, None))
+        return ", ".join(_day(day) for day in self.open_dates())
 
 
 def _day(date):

@@ -5,7 +5,8 @@ the data survives restarts and deploys.
 """
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
@@ -26,6 +27,7 @@ conversations = sa.Table(
     sa.Column("owner", sa.String, nullable=False),  # bot or human
     sa.Column("outcome", sa.String),
     sa.Column("reminded_at", sa.String),
+    sa.Column("ai_cost", sa.Float, nullable=False),  # in rupees
     sa.Column("created_at", sa.String, nullable=False),
     sa.Column("resolved_at", sa.String),
 )
@@ -81,9 +83,15 @@ class WriteInProgress(Exception):
     """A different change for this conversation has not finished yet."""
 
 
-def now():
+def now(minus=timedelta()):
     """UTC time as text, in the same format as the TMS. It sorts correctly."""
-    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return (datetime.now(timezone.utc) - minus).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+@lru_cache
+def get_db():
+    """The one database the server uses."""
+    return Database()
 
 
 class Database:
@@ -124,6 +132,7 @@ class Database:
             "state": "open",
             "details": {},
             "owner": "bot",
+            "ai_cost": 0.0,
             "created_at": now(),
         }
         try:
@@ -154,6 +163,40 @@ class Database:
                              .where(conversations.c.id == conversation_id).values(changes))
             if event:
                 _add_event(conn, conversation["awb"], event, detail)
+
+    def known_ndr_ids(self):
+        with self.engine.connect() as conn:
+            return set(conn.execute(sa.select(conversations.c.ndr_id)
+                                    .where(~conversations.c.is_test)).scalars())
+
+    def silent_since(self, time):
+        """Real chats where the bot asked something before `time` and the
+        customer has not answered."""
+        last = sa.select(sa.func.max(messages.c.id)).group_by(messages.c.conversation_id)
+        return self._rows(sa.select(conversations).join(messages).where(
+            messages.c.id.in_(last),
+            ~conversations.c.is_test, conversations.c.owner == "bot",
+            conversations.c.state.not_in(["resolved", "closed", "saving", "opted_out"]),
+            messages.c.sender == "bot", messages.c.created_at <= time))
+
+    def add_ai_cost(self, conversation_id, rupees):
+        with self.engine.begin() as conn:
+            conn.execute(conversations.update().where(conversations.c.id == conversation_id)
+                         .values(ai_cost=conversations.c.ai_cost + rupees))
+
+    def chats_with_last_message(self):
+        """Every chat for the ops console, the most recently active first."""
+        last = sa.select(sa.func.max(messages.c.id)).group_by(messages.c.conversation_id)
+        return self._rows(sa.select(
+            conversations, messages.c.text.label("last_text"), messages.c.sender.label("last_sender"),
+            messages.c.created_at.label("last_at"),
+        ).join(messages).where(messages.c.id.in_(last)).order_by(messages.c.id.desc()))
+
+    def chats_with_a_reply(self):
+        """Ids of the chats in which the customer wrote something."""
+        with self.engine.connect() as conn:
+            return set(conn.execute(sa.select(messages.c.conversation_id).distinct()
+                                    .where(messages.c.sender == "customer")).scalars())
 
     # ---- messages ----
 
@@ -188,6 +231,8 @@ class Database:
                 conn.execute(opt_outs.insert().values(
                     customer_key=conversation["customer_key"], created_at=now()))
                 _add_event(conn, conversation["awb"], "OPTED_OUT")
+                conn.execute(conversations.update()
+                             .where(conversations.c.id == conversation_id).values(state="opted_out"))
                 _add_message(conn, conversation, "bot", confirmation)
             return True
         except IntegrityError:

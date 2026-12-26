@@ -13,7 +13,7 @@ from typing import Literal
 import httpx
 from google import genai
 from google.genai import errors, types
-from pydantic import BaseModel
+from pydantic import BaseModel, PrivateAttr
 
 from app.safety import _simplify, mentions_money_offer
 
@@ -26,6 +26,7 @@ class Understanding(BaseModel):
                     "wants_money_off", "abuse", "opt_out", "human", "question", "other"]
     date: str  # YYYY-MM-DD, or "" if no day was given
     slot: Literal["morning", "afternoon", "evening", ""]
+    _cost: float = PrivateAttr(0.0)  # what the AI call cost, in rupees
 
 
 class AIForm(Understanding):
@@ -109,7 +110,20 @@ def _ask_ai(client, masked_text, today, question, facts):
         form["slot"] = ""
     if form["language"] == "hi" and script_language(masked_text) != "hi":
         form["language"] = "hinglish"  # Hindi in Latin letters; Gemini mixes these up
-    return Understanding(**form)
+    result = Understanding(**form)
+    result._cost = _rupees(usage)
+    return result
+
+
+def _rupees(usage):
+    """Price per million tokens in dollars. Thinking is billed as output."""
+    if not usage:
+        return 0.0
+    price_in = float(os.getenv("GEMINI_PRICE_IN") or 1.50)
+    price_out = float(os.getenv("GEMINI_PRICE_OUT") or 7.50)
+    tokens_out = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+    dollars = ((usage.prompt_token_count or 0) * price_in + tokens_out * price_out) / 1_000_000
+    return dollars * float(os.getenv("USD_TO_INR") or 90)
 
 
 # ---- word rules, the backup ----
@@ -140,7 +154,7 @@ CONFIRM = (r"\b(yes|yeah|yep|ok|okay|correct|right|haan|han|ha|ji|sahi|theek|thi
            r"हाँ|हां|सही|ठीक|जी|ஆம்|ஆமா|சரி")
 WANTS_IT = r"\b(want|chahiye|deliver|come|bhej|aa jao|call|phone)\b|चाहिए|भेज|வேண்டும்|வாருங்கள்|அனுப்பு"
 HINGLISH = (r"\b(hai|hain|nahi|haan|kal|parso|subah|shaam|dopahar|karo|kar|bhej|mera|ka|ki|ko|mein|"
-            r"chahiye|aaj|kya|ho|lo|do|toh|galat|theek|sahi|wapas)\b")
+            r"chahiye|aaj|kya|ho|lo|do|toh|kisi|aur|din|karein|galat|theek|sahi|wapas)\b")
 
 
 def is_denial(text):
@@ -154,6 +168,9 @@ def understand_by_rules(text, today):
         return re.search(pattern, simple) is not None
 
     day = next((n for n, pattern in DAYS if find(pattern)), None)
+    if day is None:  # a date such as "28 Dec", as on the quick reply buttons
+        dates = [f"{today + timedelta(days=n):%d %b}".lstrip("0").lower() for n in range(7)]
+        day = next((n for n, text in enumerate(dates) if find(rf"(?<!\d){text}")), None)
     slot = next((name for name, pattern in SLOTS if find(pattern)), "")
     if mentions_money_offer(text):
         intent = "wants_money_off"

@@ -1,1 +1,297 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Customer chat</title><h1>Customer chat</h1><p>Not built yet.</p></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#008069">
+<title>Your delivery</title>
+<style>
+  :root { color-scheme: light dark;
+    --page: #d1d7d5; --wall: #efeae2; --doodle: #5b4a2f; --head: #008069; --bar: #f0f2f5; --field: #fff;
+    --in: #fff; --out: #d9fdd3; --text: #111b21; --soft: #5b6870; --tick: #0a7cb8; --link: #02619b;
+    --accent: #008069; --on-accent: #fff; --chip: #fff; --chip-text: #006e5a; --note: #fff5c4; --note-text: #54492a; }
+  @media (prefers-color-scheme: dark) { :root {
+    --page: #0a1014; --wall: #0b141a; --doodle: #9fb4bd; --head: #202c33; --bar: #202c33; --field: #2a3942;
+    --in: #202c33; --out: #005c4b; --text: #e9edef; --soft: #a3b1b8; --tick: #53bdeb; --link: #6cc4f0;
+    --accent: #00a884; --on-accent: #0b141a; --chip: #202c33; --chip-text: #4fd6b8; --note: #2b2a1c; --note-text: #f0dc9a; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+         font: 15.5px/1.4 "Segoe UI", Roboto, system-ui, "Nirmala UI", sans-serif; }
+  .chat { position: relative; height: 100vh; height: 100dvh; max-width: 620px; margin: 0 auto; display: flex;
+          flex-direction: column; background: var(--wall); overflow: hidden; }
+  .wall { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--doodle); opacity: .07; }
+
+  header { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 16px;
+           background: var(--head); color: #fff; }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; background: #dff3ec; color: #006e5a; font-size: 19px;
+            font-weight: 600; display: grid; place-items: center; flex: none; }
+  h1 { font-size: 17px; font-weight: 600; line-height: 1.3; margin: 0; }
+  #status { font-size: 13px; color: #dcebe7; }
+
+  #messages { position: relative; flex: 1; overflow-y: auto; padding: 10px 6% 14px; display: flex;
+              flex-direction: column; overscroll-behavior: contain; scrollbar-width: thin; }
+  #messages > :first-child { margin-top: auto; }
+  .note { align-self: center; margin: 8px 0; padding: 5px 12px; border-radius: 8px; background: var(--chip);
+          color: var(--soft); font-size: 12.5px; text-align: center; box-shadow: 0 1px 1px rgb(0 0 0 / .1); }
+  .note.team { background: var(--note); color: var(--note-text); }
+  .bubble { position: relative; max-width: 80%; margin-top: 2px; padding: 6px 9px 7px; border-radius: 8px;
+            background: var(--in); align-self: flex-start; white-space: pre-wrap; overflow-wrap: anywhere;
+            box-shadow: 0 1px 1px rgb(0 0 0 / .13); }
+  .bubble.customer { background: var(--out); align-self: flex-end; }
+  .bubble.first { margin-top: 10px; border-top-left-radius: 0; }
+  .bubble.first.customer { border-top-left-radius: 8px; border-top-right-radius: 0; }
+  .bubble.first::before { content: ""; position: absolute; top: 0; left: -8px; width: 8px; height: 12px;
+                          background: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+  .bubble.first.customer::before { left: auto; right: -8px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  .who { display: block; font-size: 13px; font-weight: 600; color: var(--chip-text); }
+  .bubble a { color: var(--link); }
+  .meta { float: right; margin: 7px 0 -4px 12px; display: flex; align-items: center; gap: 3px;
+          font-size: 11px; color: var(--soft); }
+  .meta svg { width: 17px; height: 11px; }
+  .read .meta svg { color: var(--tick); }
+
+  #typing { display: flex; gap: 4px; padding: 12px 13px; }
+  #typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--soft); }
+  #down { position: absolute; right: 14px; bottom: 12px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+          background: var(--chip); color: var(--soft); box-shadow: 0 1px 4px rgb(0 0 0 / .3); cursor: pointer; }
+  .scroll { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  #quick { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 12px 10px; }
+  #quick button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--chip);
+                  color: var(--chip-text); font: inherit; font-weight: 600; cursor: pointer;
+                  box-shadow: 0 1px 2px rgb(0 0 0 / .18); }
+  #error { position: relative; margin: 0; padding: 8px 16px; background: #fde7e4; color: #8c1d14; font-size: 14px; }
+  form { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 8px 10px; background: var(--bar);
+         padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  textarea { flex: 1; min-width: 0; height: 44px; max-height: 132px; resize: none; padding: 11px 16px; border: 0;
+             border-radius: 22px; font: inherit; font-size: 16px; line-height: 22px; background: var(--field); color: inherit; }
+  textarea::placeholder { color: var(--soft); opacity: 1; }
+  #send { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: var(--accent);
+          color: var(--on-accent); display: grid; place-items: center; cursor: pointer; }
+  #send:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .new { animation: arrive .2s ease-out; }
+    .new.bubble { transform-origin: 0 0; }
+    .new.customer { transform-origin: 100% 100%; }
+    #typing i { animation: dot 1.2s infinite ease-in-out; }
+    #typing i:nth-child(2) { animation-delay: .15s; } #typing i:nth-child(3) { animation-delay: .3s; }
+    button { transition: transform .1s; } button:active { transform: scale(.94); }
+  }
+  @keyframes arrive { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+  @keyframes dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+</style>
+</head>
+<body>
+<div class="chat">
+  <svg class="wall" aria-hidden="true">
+    <defs><pattern id="doodles" width="150" height="150" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 22l16-8 16 8v18l-16 8-16-8zM14 22l16 8 16-8M30 30v18"/>
+        <path d="M84 40V18h24v22M108 25h11l8 8v7M84 40h43"/><circle cx="94" cy="42" r="5"/><circle cx="118" cy="42" r="5"/>
+        <path d="M38 122c-10-12-14-17-14-24a14 14 0 0 1 28 0c0 7-4 12-14 24z"/><circle cx="38" cy="98" r="5"/>
+        <path d="M92 104l18-15 18 15M97 101v20h26v-20M106 121v-11h8v11"/>
+        <path d="M66 68l5 5 9-10M134 70h8M138 66v8M8 74a5 5 0 1 0 10 0a5 5 0 1 0-10 0M70 132h10"/>
+      </g></pattern></defs>
+    <rect width="100%" height="100%" fill="url(#doodles)"/>
+  </svg>
+  <header>
+    <div class="avatar" id="avatar" aria-hidden="true"></div>
+    <div><h1 id="brand">Your delivery</h1><div id="status">Automated delivery assistant</div></div>
+  </header>
+  <div class="scroll">
+    <div id="messages" role="log" aria-live="polite" aria-label="Messages" tabindex="0">
+      <div id="typing" class="bubble first" role="status" aria-label="Typing" hidden><i></i><i></i><i></i></div>
+    </div>
+    <button id="down" type="button" aria-label="Go to the latest message" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+  <div id="quick" role="group" aria-label="Quick replies" hidden></div>
+  <p id="error" role="alert" hidden></p>
+  <form id="form">
+    <textarea id="text" rows="1" aria-label="Message" placeholder="Message" maxlength="1000" enterkeyhint="send"></textarea>
+    <button id="send" aria-label="Send" disabled>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12z"/></svg>
+    </button>
+  </form>
+</div>
+<script>
+const api = "/api/chats/" + location.pathname.split("/").pop();
+const $ = (id) => document.getElementById(id);
+const list = $("messages"), typing = $("typing"), input = $("text"), quick = $("quick");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const TICKS = '<svg viewBox="0 0 17 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 6l3.2 3.5L11 1.5M7.2 8.6l.9.9L15.5 1.5"/></svg>';
+const CLOCK = '<svg viewBox="0 0 17 11" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="5.5" r="4.5"/><path d="M11 3v2.6l1.6 1"/></svg>';
+let last = 0, waiting = null, loading = null, sending = false, withTeam = false;
+let lastSender = "", lastDay = "", started = false;
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+function toBottom() { list.scrollTo({top: list.scrollHeight, behavior: started && !calm ? "smooth" : "instant"}); }
+
+function note(text, kind = "") {
+  const box = document.createElement("div");
+  box.className = "note " + kind; box.textContent = text;
+  list.insertBefore(box, typing);
+  lastSender = "";
+}
+
+function bubble(message) {
+  const box = document.createElement("div");
+  box.className = "bubble " + message.sender;
+  if (message.sender !== lastSender) box.classList.add("first");
+  if (started) box.classList.add("new");
+  if (message.sender === "human" && message.sender !== lastSender) {
+    const who = document.createElement("span");
+    who.className = "who"; who.textContent = "Dellivery team";
+    box.append(who);
+  }
+  // Text only, never HTML, so a message can't run code. Links become clickable.
+  for (const part of message.text.split(/(https:\/\/\S+)/)) {
+    if (part.startsWith("https://")) {
+      const link = document.createElement("a");
+      link.href = part; link.textContent = part; link.target = "_blank"; link.rel = "noopener noreferrer";
+      box.append(link);
+    } else box.append(part);
+  }
+  const meta = document.createElement("span"), time = document.createElement("time");
+  meta.className = "meta";
+  time.textContent = new Date(message.at).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+  meta.append(time);
+  if (message.sender === "customer") meta.insertAdjacentHTML("beforeend", message.id ? TICKS : CLOCK);
+  box.append(meta);
+  return box;
+}
+
+function add(message) {
+  const day = new Date(message.at).toLocaleDateString([], {day: "numeric", month: "long"});
+  if (day !== lastDay) {
+    note(day === new Date().toLocaleDateString([], {day: "numeric", month: "long"}) ? "Today" : day);
+    lastDay = day;
+  }
+  const follow = nearBottom() || message.sender === "customer";
+  const box = bubble(message);
+  list.insertBefore(box, typing);
+  lastSender = message.sender;
+  if (message.sender !== "customer") // an answer means everything before it was read
+    for (const mine of list.querySelectorAll(".customer:not(.read)")) mine.classList.add("read");
+  if (follow) toBottom(); else $("down").hidden = false;
+  return box;
+}
+
+function showQuick(replies) {
+  const same = [...quick.children].map((b) => b.textContent).join("|") === replies.join("|");
+  if (!same) {
+    const follow = nearBottom();
+    quick.replaceChildren(...replies.map((text) => {
+      const button = document.createElement("button");
+      button.type = "button"; button.textContent = text; button.className = "new";
+      button.addEventListener("click", () => send(text));
+      return button;
+    }));
+    quick.hidden = !replies.length;
+    if (follow) toBottom();
+    return;
+  }
+  quick.hidden = !replies.length;
+}
+
+function showError(text) { $("error").textContent = text; $("error").hidden = !text; }
+
+async function load() {
+  const response = await fetch(`${api}?after=${last}`);
+  if (!response.ok) throw new Error();
+  const chat = await response.json();
+  $("brand").textContent = document.title = chat.brand;
+  $("avatar").textContent = chat.brand[0].toUpperCase();
+  const answers = chat.messages.filter((m) => m.sender !== "customer").length;
+  let shown = 0;
+  for (const message of chat.messages) {
+    if (message.id <= last) continue;
+    last = message.id;
+    if (message.sender === "customer" && waiting) {
+      // Our own message is saved: swap the clock for ticks, keep it in place.
+      waiting.querySelector(".meta svg").outerHTML = TICKS;
+      waiting = null;
+      continue;
+    }
+    if (started && !calm && message.sender !== "customer" && shown++) {
+      typing.hidden = false; toBottom();
+      await pause(650);  // two answers in a row arrive one after the other
+    }
+    if (message.sender !== "customer" && shown >= answers) typing.hidden = true;
+    add(message);
+  }
+  if (chat.with_team && !withTeam) { note("Our team will reply to you here.", "team"); toBottom(); }
+  withTeam = chat.with_team;
+  $("status").textContent = withTeam ? "Dellivery team" : "Automated delivery assistant";
+  if (!waiting) showQuick(chat.quick_replies);
+  started = true;
+}
+
+// Only one load at a time, or the same message could be shown twice.
+function refresh() { return loading ??= load().finally(() => { loading = null; }); }
+
+function fit() {
+  input.style.height = "44px";
+  input.style.height = Math.min(input.scrollHeight, 132) + "px";
+  $("send").disabled = sending || !input.value.trim();
+}
+
+async function send(text) {
+  text = text.trim();
+  if (!text || sending) return;
+  sending = true; showError(""); showQuick([]);
+  const before = last;
+  waiting = add({sender: "customer", text, at: Date.now()});
+  const mine = waiting;
+  const dots = setTimeout(() => { if (!withTeam) { typing.hidden = false; toBottom(); } }, 400);
+  fit();
+  try {
+    const response = await fetch(api + "/messages", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text}),
+    });
+    if (!response.ok) throw new Error();
+    if (loading) await loading.catch(() => {});
+    await refresh();
+  } catch {
+    if (waiting === mine && last === before) { mine.remove(); waiting = null; lastSender = ""; input.value = text; }
+    showError("Message not sent. Please try again.");
+  }
+  clearTimeout(dots); typing.hidden = true; sending = false; fit();
+}
+
+function sendTyped() {
+  const text = input.value;
+  if (!text.trim() || sending) return;
+  input.value = "";
+  send(text); input.focus();
+}
+$("form").addEventListener("submit", (event) => { event.preventDefault(); sendTyped(); });
+input.addEventListener("input", fit);
+input.addEventListener("keydown", (event) => {
+  // isComposing: Enter may only be picking a word in a Hindi or Tamil keyboard.
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); sendTyped(); }
+});
+$("down").addEventListener("click", toBottom);
+list.addEventListener("scroll", () => { $("down").hidden = nearBottom(); });
+
+let offline = false;
+async function poll() {
+  try {
+    await refresh();
+    if (offline) { offline = false; showError(""); }
+  } catch {
+    offline = true; showError("Can't reach the server. Trying again…");
+  }
+  setTimeout(poll, 2000);
+}
+poll();
+</script>
+</body>
+</html>

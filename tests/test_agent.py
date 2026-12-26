@@ -301,7 +301,8 @@ class FakeGemini(BaseHTTPRequestHandler):
 
     def do_POST(self):
         FakeGemini.request = self.rfile.read(int(self.headers["Content-Length"])).decode()
-        body = json.dumps({"candidates": [{"content": {"parts": [{"text": self.answer}]}}]}).encode()
+        body = json.dumps({"candidates": [{"content": {"parts": [{"text": self.answer}]}}], "usageMetadata": {
+            "promptTokenCount": 1000, "candidatesTokenCount": 60, "thoughtsTokenCount": 40}}).encode()
         self.send_response(self.status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -327,6 +328,7 @@ def test_gemini_answer_is_read(gemini):
                                     "date": "2026-12-26", "slot": "none"})
     u = understand("kal aa jao", FRIDAY.date(), "ask slot", "brand Plum", client=gemini)
     assert (u.language, u.intent, u.date, u.slot) == ("hinglish", "new_slot", "2026-12-26", "")
+    assert u._cost == pytest.approx((1000 * 1.5 + 100 * 7.5) / 1e6 * 90)
     assert "kal aa jao" in FakeGemini.request and "Friday 2026-12-25" in FakeGemini.request
 
 
