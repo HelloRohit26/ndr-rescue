@@ -1,0 +1,34 @@
+# Render reads this file to set up the server: New > Blueprint > this repository.
+services:
+  - type: web
+    name: ndr-rescue
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # One worker only: the TMS rate limit and background jobs live in the process.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.10
+      - key: TMS_BASE_URL
+        value: https://d2fx6o52qv8n2b.cloudfront.net
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: PILOT_LIMIT
+        value: "100"
+      - key: OPS_USERNAME
+        value: ops
+      # A public test login for reviewers. The console only holds sandbox data.
+      - key: OPS_PASSWORD
+        value: rescue-demo-2026
+      # Render asks for these three. They are never stored in this repository.
+      - key: TMS_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false

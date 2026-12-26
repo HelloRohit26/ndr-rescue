@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from app import chat_api
 from app.agent import Agent
-from app.jobs import poll_ndrs
+from app.jobs import follow_up_is_due, poll_ndrs
 from app.main import app
 from app.texts import QUICK, TEXTS
 from app.tms import TMSUnavailable
@@ -88,9 +88,22 @@ def test_polling_starts_each_ndr_once(agent):
 
 
 def test_polling_respects_the_pilot_limit(agent):
-    poll_ndrs(agent, limit=2)
-    poll_ndrs(agent, limit=2)
+    assert poll_ndrs(agent, limit=2) is True
+    assert poll_ndrs(agent, limit=2) is True
     assert len(agent.db.known_ndr_ids()) == 2
+
+
+def test_jobs_rest_when_nothing_is_saved(agent):
+    assert follow_up_is_due(now=1000, last_run=970, last_saved=900)  # a chat is active
+    assert not follow_up_is_due(now=5000, last_run=4970, last_saved=900)
+    assert follow_up_is_due(now=5000, last_run=3100, last_saved=900)  # the half-hourly check
+    before = agent.db.last_saved = 0
+    agent.follow_up(LATER, LATER)
+    agent.retry_pending()
+    agent.db.chats_with_last_message()
+    assert agent.db.last_saved == before  # reading does not count as activity
+    agent.start(ndr(1))
+    assert agent.db.last_saved > before
 
 
 def test_retry_job_stops_at_the_first_failure(agent):

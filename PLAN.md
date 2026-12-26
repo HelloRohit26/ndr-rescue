@@ -4,7 +4,7 @@ Final deadline: 27 Dec, 11:59 PM IST. Rules page 26 Dec bolta hai, isliye target
 Har step tabhi done hai jab uska "Check" pass ho.
 
 ## Fri 25 Dec: foundation
-- [ ] **1. Repo aur deploy.** Public GitHub repo banao, khaali app ko live karo.
+- [ ] **1. Repo aur deploy.** Repo ban gaya. `render.yaml` ready hai, ab Neon aur Render par live karna hai.
   Check: live link par `/health` khulta hai. Server par `EVAL_ENABLED=true` aur ek hi worker rakhna.
 - [ ] **2. Discovery note (M1).** `docs/discovery.md` bharo, max 2 pages.
   Check: users, process, metrics, scope, risks sab hain.

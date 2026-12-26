@@ -4,6 +4,7 @@ Locally this is a SQLite file. On the server, set DATABASE_URL to Postgres so
 the data survives restarts and deploys.
 """
 import os
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
@@ -106,6 +107,13 @@ class Database:
             sa.event.listen(self.engine, "connect",
                             lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
         metadata.create_all(self.engine)
+        # When something was last saved. The background jobs rest when nothing
+        # happens, so that a free database can sleep and stay within its limits.
+        self.last_saved = time.monotonic()
+        sa.event.listen(self.engine, "commit", self._note_save)
+
+    def _note_save(self, connection):
+        self.last_saved = time.monotonic()
 
     def close(self):
         self.engine.dispose()

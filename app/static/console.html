@@ -728,6 +728,7 @@ function show(name) {
   refresh();
 }
 for (const button of $("views").querySelectorAll("button")) button.addEventListener("click", () => show(button.dataset.view));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden) refresh(); });
 addEventListener("resize", drawView);
 document.fonts?.ready.then(drawView);
 
@@ -803,6 +804,7 @@ function open(id) {
 
 let round = 0;
 async function refresh() {
+  if (document.hidden && known) { clearTimeout(timer); return; }  // nobody is looking, so let the server rest
   const mine = ++round, id = selected;
   clearTimeout(timer);
   try {

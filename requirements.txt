@@ -1,7 +1,6 @@
-fastapi
-uvicorn[standard]
-httpx
-pytest
-sqlalchemy
-psycopg[binary]
-google-genai
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+httpx==0.29.0
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.11
+google-genai==3.12.0

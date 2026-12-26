@@ -28,6 +28,6 @@ app.include_router(ops_api.router)
 app.include_router(eval_api.router)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])  # uptime monitors often use HEAD
 def health():
     return {"status": "ok"}

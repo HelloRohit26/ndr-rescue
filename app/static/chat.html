@@ -283,6 +283,7 @@ list.addEventListener("scroll", () => { $("down").hidden = nearBottom(); });
 
 let offline = false;
 async function poll() {
+  if (document.hidden) return setTimeout(poll, 2000);  // nobody is looking, so let the server rest
   try {
     await refresh();
     if (offline) { offline = false; showError(""); }

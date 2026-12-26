@@ -36,6 +36,7 @@ STOP check, mask personal data, AI, fixed reply.
 ## Chat page and background jobs
 - `app/chat_api.py`: serves the chat page. The link holds a random id that can't be guessed. The page asks for new messages every two seconds, which is simpler than a live connection and survives restarts.
 - `app/jobs.py`: polls the TMS for new NDRs every five minutes. Every 30 seconds it sends due reminders and retries unfinished writes with the same key.
+- When nothing has been saved for ten minutes, the reminder check runs only every half hour, so the free database can sleep. A reminder can then be up to 30 minutes late.
 - A silent customer gets one reminder, then the team takes over. Both waits are settings, 120 minutes by default.
 
 ## Ops console
